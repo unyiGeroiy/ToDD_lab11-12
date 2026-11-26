@@ -6,122 +6,222 @@
 <h1 class="text-3xl font-bold mb-6 text-gray-800">{{ title|capfirst }}</h1>
 <input type="hidden" id="csrfToken" value="{{ csrf_token }}">
 
-{% if rows %}
-    <div class="flex flex-col gap-4">
-        
-        {# Кнопки действий #}
-        <div class="flex flex-wrap gap-2">
-            <a href="{{ create_url }}" class="inline-block px-4 py-2 bg-blue-600 text-white hover:bg-blue-700">
-                Создать
-            </a>
-            <button id="editBtn" disabled="disabled" class="px-4 py-2 bg-blue-600 text-white hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed">
-                Изменить
-            </button>
-            <button id="deleteBtn" disabled="disabled" class="px-4 py-2 bg-red-600 text-white hover:bg-red-700 disabled:bg-gray-300 disabled:cursor-not-allowed">
-                Удалить
-            </button>
-        </div>
+<div class="flex flex-col gap-4">
 
-        {# Таблица #}
-        <div class="w-full">
-            {% if is_paginated %}
-                <div class="flex justify-between gap-4 mb-4 py-3 px-3 bg-gray-100">
-                    <div class="flex items-center gap-4">
-                        <span class="text-sm text-gray-700">Страница {{ page_obj.number }} из {{ page_obj.paginator.num_pages }}</span>
-
-                        <div class="flex space-x-2">
-                            {% if page_obj.has_previous %}
-                                <a href="?page=1" class="px-2 py-1 bg-gray-200 text-gray-700 hover:bg-gray-300 text-sm" title="Первая страница">&lt;&lt;</a>
-                                <a href="?page={{ page_obj.previous_page_number }}" class="px-2 py-1 bg-gray-200 text-gray-700 hover:bg-gray-300 text-sm" title="Предыдущая страница">&lt;</a>
-                            {% endif %}
-
-                            {% if page_obj.has_next %}
-                                <a href="?page={{ page_obj.next_page_number }}" class="px-2 py-1 bg-gray-200 text-gray-700 hover:bg-gray-300 text-sm" title="Следующая страница">&gt;</a>
-                                <a href="?page={{ page_obj.paginator.num_pages }}" class="px-2 py-1 bg-gray-200 text-gray-700 hover:bg-gray-300 text-sm" title="Последняя страница">&gt;&gt;</a>
-                            {% endif %}
-                        </div>
-                    </div>
-                    
-                    <div class="flex items-center gap-2">
-                        <span class="text-sm text-gray-700"></span>
-                        <form method="get" class="flex items-center gap-2">
-                            <button type="submit" class="px-2 py-1 bg-gray-200 text-gray-700 hover:bg-gray-300 text-sm" title="Перейти">Перейти</button>
-                            <input 
-                                type="number" 
-                                name="page" 
-                                min="1" 
-                                max="{{ page_obj.paginator.num_pages }}" 
-                                value="{{ page_obj.number }}" 
-                                class="px-2 py-1 border border-gray-300 text-sm focus:outline-none"
-                                title="Введите номер страницы"
-                            >
-                        </form>
-                    </div>
+    {# Кнопки действий #}
+    <div class="flex flex-wrap gap-2">
+        <a href="{{ create_url }}" class="inline-block px-4 py-2 bg-blue-600 text-white hover:bg-blue-700">
+            Создать
+        </a>
+        {% if based_on_options %}
+            <div class="relative">
+                <button id="basedOnBtn" disabled="disabled" class="px-4 py-2 bg-blue-600 text-white hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed">
+                    Создать на основании ▾
+                </button>
+                <div id="basedOnMenu" class="hidden absolute left-0 top-full z-20 min-w-full bg-white border border-gray-300">
+                    {% for option in based_on_options %}
+                        <button
+                            type="button"
+                            class="based-on-option block w-full px-4 py-2 text-left text-gray-700 whitespace-nowrap hover:bg-gray-200"
+                            data-url="{{ option.url }}"
+                            data-field="{{ option.field_name }}"
+                        >
+                            {{ option.title|capfirst }}
+                        </button>
+                    {% endfor %}
                 </div>
-            {% endif %}
-
-            <div class="max-h-[60vh] overflow-x-auto overflow-y-auto">
-                <table class="min-w-full bg-white border border-gray-100">
-                    <thead class="bg-gray-100">
-                        <tr>
-                            {% for header in headers %}
-                                {% if header.sortable %}
-                                    <th
-                                        class="sticky top-0 z-10 bg-gray-100
-                                            py-3 px-3 text-left text-sm font-semibold text-gray-700
-                                            cursor-pointer hover:bg-gray-200"
-                                        onclick="window.location.href='?sort_by={{ header.field_name }}{% if header.sort_order == 'asc' %}&sort_order=desc{% endif %}'"
-                                    >
-                                        {{ header.display_name }}
-                                        {% if header.is_sorted %}
-                                            {% if header.sort_order == 'asc' %}
-                                                <span class="ml-1">▲</span>
-                                            {% else %}
-                                                <span class="ml-1">▼</span>
-                                            {% endif %}
-                                        {% endif %}
-                                    </th>
-                                {% else %}
-                                    <th class="sticky top-0 z-10 bg-gray-100
-                                            py-3 px-4 text-left text-sm font-semibold text-gray-700">
-                                        {{ header.display_name }}
-                                    </th>
-                                {% endif %}
-                            {% endfor %}
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-gray-100">
-                        {% for row in rows %}
-                            <tr class="cursor-pointer" data-edit-url="{{ row.edit_url }}" data-delete-url="{{ row.delete_url }}">
-                                {% for value in row.values %}
-                                    <td class="py-3 px-4 text-gray-700">{{ value }}</td>
-                                {% endfor %}
-                            </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
             </div>
-        </div>
+        {% endif %}
+        <button id="editBtn" disabled="disabled" class="px-4 py-2 bg-blue-600 text-white hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed">
+            Изменить
+        </button>
+        <button id="deleteBtn" disabled="disabled" class="px-4 py-2 bg-red-600 text-white hover:bg-red-700 disabled:bg-gray-300 disabled:cursor-not-allowed">
+            Удалить
+        </button>
     </div>
 
-{% else %}
-    <p class="text-gray-700 italic">Записей пока нет.</p>
-{% endif %}
+    <div class="flex items-start gap-4">
+
+        {# Таблица #}
+        <div class="flex-1 min-w-0">
+            {% if rows %}
+                {% if is_paginated %}
+                    <div class="flex justify-between gap-4 mb-4 py-3 px-3 bg-gray-100">
+                        <div class="flex items-center gap-4">
+                            <span class="text-sm text-gray-700">Страница {{ page_obj.number }} из {{ page_obj.paginator.num_pages }}</span>
+
+                            <div class="flex space-x-2">
+                                {% if page_obj.has_previous %}
+                                    <a href="{% querystring page=1 %}" class="px-2 py-1 bg-gray-200 text-gray-700 hover:bg-gray-300 text-sm" title="Первая страница">&lt;&lt;</a>
+                                    <a href="{% querystring page=page_obj.previous_page_number %}" class="px-2 py-1 bg-gray-200 text-gray-700 hover:bg-gray-300 text-sm" title="Предыдущая страница">&lt;</a>
+                                {% endif %}
+
+                                {% if page_obj.has_next %}
+                                    <a href="{% querystring page=page_obj.next_page_number %}" class="px-2 py-1 bg-gray-200 text-gray-700 hover:bg-gray-300 text-sm" title="Следующая страница">&gt;</a>
+                                    <a href="{% querystring page=page_obj.paginator.num_pages %}" class="px-2 py-1 bg-gray-200 text-gray-700 hover:bg-gray-300 text-sm" title="Последняя страница">&gt;&gt;</a>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-2">
+                            <span class="text-sm text-gray-700"></span>
+                            <form method="get" class="flex items-center gap-2">
+                                {% for name, value in page_query_params %}
+                                    <input type="hidden" name="{{ name }}" value="{{ value }}">
+                                {% endfor %}
+                                <button type="submit" class="px-2 py-1 bg-gray-200 text-gray-700 hover:bg-gray-300 text-sm" title="Перейти">Перейти</button>
+                                <input
+                                    type="number"
+                                    name="page"
+                                    min="1"
+                                    max="{{ page_obj.paginator.num_pages }}"
+                                    value="{{ page_obj.number }}"
+                                    class="px-2 py-1 border border-gray-300 text-sm focus:outline-none"
+                                    title="Введите номер страницы"
+                                >
+                            </form>
+                        </div>
+                    </div>
+                {% endif %}
+
+                <div class="max-h-[60vh] overflow-x-auto overflow-y-auto">
+                    <table class="min-w-full bg-white border border-gray-100">
+                        <thead class="bg-gray-100">
+                            <tr>
+                                {% for header in headers %}
+                                    {% if header.sortable %}
+                                        <th
+                                            class="sticky top-0 z-10 bg-gray-100
+                                                py-3 px-3 text-left text-sm font-semibold text-gray-700
+                                                cursor-pointer hover:bg-gray-200"
+                                            onclick="window.location.href='{% querystring sort_by=header.field_name sort_order=header.next_sort_order page=None %}'"
+                                        >
+                                            {{ header.display_name }}
+                                            {% if header.is_sorted %}
+                                                {% if header.sort_order == 'asc' %}
+                                                    <span class="ml-1">▲</span>
+                                                {% else %}
+                                                    <span class="ml-1">▼</span>
+                                                {% endif %}
+                                            {% endif %}
+                                        </th>
+                                    {% else %}
+                                        <th class="sticky top-0 z-10 bg-gray-100
+                                                py-3 px-4 text-left text-sm font-semibold text-gray-700">
+                                            {{ header.display_name }}
+                                        </th>
+                                    {% endif %}
+                                {% endfor %}
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-100">
+                            {% for row in rows %}
+                                <tr class="cursor-pointer" data-pk="{{ row.pk }}" data-edit-url="{{ row.edit_url }}" data-delete-url="{{ row.delete_url }}">
+                                    {% for value in row.values %}
+                                        <td class="py-3 px-4 text-gray-700">{{ value }}</td>
+                                    {% endfor %}
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% elif has_active_filters %}
+                <p class="text-gray-700 italic">Записи не найдены.</p>
+            {% else %}
+                <p class="text-gray-700 italic">Записей пока нет.</p>
+            {% endif %}
+        </div>
+
+        {# Фильтры #}
+        {% if filters %}
+            <aside class="w-72 shrink-0 bg-gray-100 p-3">
+                <h2 class="mb-3 text-sm font-semibold text-gray-700">Фильтры</h2>
+                <form method="get" class="flex flex-col gap-3">
+                    {% for name, value in sort_query_params %}
+                        <input type="hidden" name="{{ name }}" value="{{ value }}">
+                    {% endfor %}
+
+                    {% for filter in filters %}
+                        <div>
+                            <label for="filter_{{ filter.name }}" class="block mb-1 text-sm text-gray-700">
+                                {{ filter.display_name|capfirst }}
+                            </label>
+
+                            {% if filter.type == "select" %}
+                                <select id="filter_{{ filter.name }}" name="{{ filter.name }}" class="block w-full px-2 py-1 bg-white border border-gray-300 text-sm focus:outline-none">
+                                    <option value="">Все</option>
+                                    {% for option in filter.options %}
+                                        <option value="{{ option.value }}"{% if option.selected %} selected{% endif %}>{{ option.label }}</option>
+                                    {% endfor %}
+                                </select>
+                            {% elif filter.type == "range" %}
+                                <div class="flex gap-2">
+                                    <input
+                                        id="filter_{{ filter.name }}"
+                                        type="{{ filter.input_type }}"
+                                        name="{{ filter.name }}__gte"
+                                        value="{{ filter.value_from }}"
+                                        placeholder="от"
+                                        {% if filter.input_type == "number" %}step="any"{% endif %}
+                                        class="block w-full min-w-0 px-2 py-1 bg-white border border-gray-300 text-sm focus:outline-none"
+                                    >
+                                    <input
+                                        type="{{ filter.input_type }}"
+                                        name="{{ filter.name }}__lte"
+                                        value="{{ filter.value_to }}"
+                                        placeholder="до"
+                                        {% if filter.input_type == "number" %}step="any"{% endif %}
+                                        class="block w-full min-w-0 px-2 py-1 bg-white border border-gray-300 text-sm focus:outline-none"
+                                    >
+                                </div>
+                            {% else %}
+                                <input
+                                    id="filter_{{ filter.name }}"
+                                    type="text"
+                                    name="{{ filter.name }}"
+                                    value="{{ filter.value }}"
+                                    class="block w-full px-2 py-1 bg-white border border-gray-300 text-sm focus:outline-none"
+                                >
+                            {% endif %}
+                        </div>
+                    {% endfor %}
+
+                    <div class="flex gap-2">
+                        <button type="submit" class="flex-1 px-4 py-2 bg-blue-600 text-white hover:bg-blue-700 text-sm">
+                            Применить
+                        </button>
+                        <a href="{{ filter_reset_url }}" class="flex-1 px-4 py-2 bg-gray-200 text-gray-700 hover:bg-gray-300 text-sm text-center">
+                            Сбросить
+                        </a>
+                    </div>
+                </form>
+            </aside>
+        {% endif %}
+    </div>
+</div>
 
 <script>
     let selectedRow = null;
     const editBtn = document.getElementById('editBtn');
     const deleteBtn = document.getElementById('deleteBtn');
-    
+    const basedOnBtn = document.getElementById('basedOnBtn');
+    const basedOnMenu = document.getElementById('basedOnMenu');
+    const tbody = document.querySelector('tbody');
+
     editBtn.disabled = true;
     deleteBtn.disabled = true;
+    if (basedOnBtn) {
+        basedOnBtn.disabled = true;
+    }
 
-    document.querySelector('tbody').addEventListener('click', function(e) {
-        const row = e.target.closest('tr');
-        if (row && row.tagName === 'TR') {
-            handleRowSelect(row, e);
-        }
-    });
+    if (tbody) {
+        tbody.addEventListener('click', function(e) {
+            const row = e.target.closest('tr');
+            if (row && row.tagName === 'TR') {
+                handleRowSelect(row, e);
+            }
+        });
+    }
 
     function handleRowSelect(row, event) {
         if (event.target.tagName === 'BUTTON' || event.target.closest('button')) {
@@ -135,11 +235,14 @@
         row.classList.add('bg-blue-200');
         selectedRow = row;
 
-        document.getElementById('editBtn').disabled = false;
-        document.getElementById('deleteBtn').disabled = false;
+        editBtn.disabled = false;
+        deleteBtn.disabled = false;
+        if (basedOnBtn) {
+            basedOnBtn.disabled = false;
+        }
     }
 
-    document.getElementById('editBtn').addEventListener('click', function() {
+    editBtn.addEventListener('click', function() {
         if (selectedRow) {
             const editUrl = selectedRow.getAttribute('data-edit-url');
             if (editUrl) {
@@ -148,7 +251,7 @@
         }
     });
 
-    document.getElementById('deleteBtn').addEventListener('click', function() {
+    deleteBtn.addEventListener('click', function() {
         if (selectedRow) {
             const deleteUrl = selectedRow.getAttribute('data-delete-url');
             if (deleteUrl) {
@@ -169,6 +272,32 @@
             }
         }
     });
+
+    // Создать на основании: открывает форму связанной модели
+    // с уже подставленным выбранным объектом
+    if (basedOnBtn) {
+        basedOnBtn.addEventListener('click', function(e) {
+            e.stopPropagation();
+            if (selectedRow) {
+                basedOnMenu.classList.toggle('hidden');
+            }
+        });
+
+        document.addEventListener('click', function() {
+            basedOnMenu.classList.add('hidden');
+        });
+
+        basedOnMenu.querySelectorAll('.based-on-option').forEach(function(option) {
+            option.addEventListener('click', function() {
+                if (selectedRow) {
+                    const params = new URLSearchParams();
+                    params.set(option.getAttribute('data-field'), selectedRow.getAttribute('data-pk'));
+                    params.set('next', window.location.pathname + window.location.search);
+                    window.location.href = option.getAttribute('data-url') + '?' + params.toString();
+                }
+            });
+        });
+    }
 </script>
 
 {% endblock %}
